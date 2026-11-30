@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Calendario" />
+  <title>Calendario Impegni</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-soft: #e0e7ff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --cat-medico: #dc2626;
+      --cat-famiglia: #16a34a;
+      --cat-scadenza: #d97706;
+      --cat-altro: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-header.btn-print {
+      background: #ffffff;
+      color: var(--primary);
+      border-color: #ffffff;
+    }
+
+    main { max-width: 560px; margin: 0 auto; padding: 14px; }
+
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      margin-bottom: 16px;
+    }
+
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .cal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      text-align: center;
+      flex: 1;
+    }
+
+    .nav-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      min-width: 42px;
+      height: 42px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .today-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: none;
+      border-radius: 10px;
+      padding: 0 12px;
+      height: 42px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .weekdays, .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .weekdays div {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+
+    .day-cell {
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .day-cell.empty { pointer-events: none; }
+    .day-cell.is-today { background: var(--primary-soft); color: var(--primary); }
+    .day-cell.is-selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .day-cell.is-selected .dot { border: 1px solid #fff; }
+
+    .dots { display: flex; gap: 3px; height: 7px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .section-heading {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--primary);
+      text-transform: capitalize;
+    }
+
+    .event-item {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--cat-altro);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+
+    .event-item:last-child { margin-bottom: 0; }
+    .event-item.cat-medico { border-left-color: var(--cat-medico); }
+    .event-item.cat-famiglia { border-left-color: var(--cat-famiglia); }
+    .event-item.cat-scadenza { border-left-color: var(--cat-scadenza); }
+
+    .event-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-time {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    .badge-cat {
+      background: var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .event-title { font-size: 1.12rem; font-weight: 700; margin-bottom: 4px; }
+    .event-details { font-size: 0.98rem; color: var(--muted); margin-bottom: 6px; white-space: pre-line; }
+    .event-place { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
+
+    .maps-link {
+      display: inline-block;
+      background: #0f766e;
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .status-box.error { color: #b91c1c; font-weight: 600; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      justify-content: center;
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Sezioni visibili solo in stampa / PDF */
+    .print-only { display: none; }
+
+    .print-header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .print-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .print-header h2 {
+      font-size: 16pt;
+      color: var(--primary);
+      text-transform: capitalize;
+    }
+
+    .print-timestamp {
+      font-size: 9pt;
+      color: var(--muted);
+    }
+
+    /* === STILI DEDICATI STAMPA / PDF SU FOGLIO A4 === */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        font-size: 10.5pt;
+        line-height: 1.35;
+        padding: 0;
+      }
+
+      header,
+      .no-print,
+      .nav-btn,
+      .today-btn,
+      .maps-link {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      main {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .card {
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+
+      #calendarCard {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .cal-controls {
+        margin-bottom: 8px;
+      }
+
+      .cal-title {
+        font-size: 13pt;
+        color: var(--primary);
+      }
+
+      .weekdays, .days-grid {
+        gap: 3px;
+      }
+
+      .weekdays div {
+        font-size: 8.5pt;
+        padding-bottom: 4px;
+      }
+
+      .day-cell {
+        min-height: 34px;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 6px;
+        font-size: 10pt;
+        gap: 2px;
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+
+      .day-cell.empty {
+        border-color: transparent !important;
+        background: transparent !important;
+      }
+
+      .day-cell.is-selected {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border-color: #e5e7eb !important;
+      }
+
+      .day-cell.is-selected .dot {
+        border: none !important;
+      }
+
+      .day-cell.is-today {
+        background: #eff6ff !important;
+        color: var(--primary) !important;
+        border: 1.5px solid var(--primary) !important;
+      }
+
+      .legend {
+        margin-top: 8px;
+        padding-top: 6px;
+        font-size: 8.5pt;
+      }
+
+      .section-heading {
+        font-size: 12pt;
+        margin-bottom: 8px;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      .event-item {
+        background: #ffffff !important;
+        border: 1px solid #d1d5db;
+        border-left-width: 5px;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 7px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .event-meta {
+        margin-bottom: 4px;
+        gap: 6px;
+      }
+
+      .badge-time {
+        font-size: 8.5pt;
+        padding: 2px 7px;
+      }
+
+      .badge-cat {
+        font-size: 8.5pt;
+        padding: 2px 7px;
+        background: #f3f4f6 !important;
+        border: 1px solid #d1d5db;
+      }
+
+      .event-title {
+        font-size: 11pt;
+        margin-bottom: 2px;
+      }
+
+      .event-details {
+        font-size: 9.5pt;
+        color: #374151 !important;
+        margin-bottom: 3px;
+      }
+
+      .event-place {
+        font-size: 9.5pt;
+        margin-bottom: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Calendario</h1>
+    <div class="header-actions">
+      <button class="btn-header btn-print" id="btnPrint" type="button">Stampa PDF</button>
+      <button class="btn-header" id="btnRefresh" type="button">Aggiorna</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="print-header print-only">
+      <div class="print-header-row">
+        <h2 id="printMonthTitle">Calendario Impegni</h2>
+        <span class="print-timestamp" id="printTimestamp"></span>
+      </div>
+    </div>
+
+    <section class="card" id="calendarCard">
+      <div class="cal-controls">
+        <button class="nav-btn" id="btnPrev" type="button" aria-label="Mese precedente">&lsaquo;</button>
+        <div class="cal-title" id="monthLabel"></div>
+        <button class="today-btn" id="btnToday" type="button">Oggi</button>
+        <button class="nav-btn" id="btnNext" type="button" aria-label="Mese successivo">&rsaquo;</button>
+      </div>
+
+      <div class="weekdays">
+        <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:var(--cat-medico)"></i> Medico</span>
+        <span><i class="dot" style="background:var(--cat-famiglia)"></i> Famiglia</span>
+        <span><i class="dot" style="background:var(--cat-scadenza)"></i> Scadenza</span>
+        <span><i class="dot" style="background:var(--cat-altro)"></i> Altro</span>
+      </div>
+    </section>
+
+    <section class="card no-print" id="selectedDayCard">
+      <div class="section-heading" id="selectedDayHeading">Impegni del giorno</div>
+      <div id="dayEventsContainer">
+        <div class="status-box">Caricamento impegni...</div>
+      </div>
+    </section>
+
+    <section class="card no-print" id="upcomingCard">
+      <div class="section-heading">Prossimi impegni del mese</div>
+      <div id="upcomingContainer">
+        <div class="status-box">Caricamento...</div>
+      </div>
+    </section>
+
+    <section class="card print-only" id="printEventsCard">
+      <div class="section-heading" id="printEventsHeading">Tutti gli impegni del mese</div>
+      <div id="printMonthContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwHRbRMZbsVhhUKvZ9uyvEzHf49togrfQvXn5UjBb73XHsMXdzNpWdnVqSYmuAoydgX/exec";
+
+    const params = new URLSearchParams(window.location.search);
+    const TOKEN = params.get("k") || "";
+
+    const today = new Date();
+    const todayISO = toISO(today.getFullYear(), today.getMonth() + 1, today.getDate());
+
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let selectedISO = todayISO;
+    let allEvents = [];
+
+    const monthFormatter = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
+    const fullDateFormatter = new Intl.DateTimeFormat("it-IT", {
+      weekday: "long", day: "numeric", month: "long"
+    });
+    const printDateFormatter = new Intl.DateTimeFormat("it-IT", {
+      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+
+    function toISO(y, m, d) {
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function parseISO(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function catClass(cat) {
+      const c = String(cat || "").toLowerCase();
+      if (c.includes("medic") || c.includes("salut") || c.includes("visit")) return "cat-medico";
+      if (c.includes("famigl") || c.includes("casa")) return "cat-famiglia";
+      if (c.includes("scad") || c.includes("bollett") || c.includes("pagam")) return "cat-scadenza";
+      return "cat-altro";
+    }
+
+    function catColor(cat) {
+      const cls = catClass(cat);
+      if (cls === "cat-medico") return "var(--cat-medico)";
+      if (cls === "cat-famiglia") return "var(--cat-famiglia)";
+      if (cls === "cat-scadenza") return "var(--cat-scadenza)";
+      return "var(--cat-altro)";
+    }
+
+    function renderEventCard(ev, showDate = false) {
+      const dateBadge = showDate
+        ? `<span class="badge-cat">${escapeHtml(fullDateFormatter.format(parseISO(ev.data)))}</span>`
+        : "";
+      const mapsBtn = ev.luogo
+        ? `<div class="event-place">Luogo: ${escapeHtml(ev.luogo)}</div>
+           <a class="maps-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.luogo)}">Apri su Google Maps</a>`
+        : "";
+      const detailsHtml = ev.dettagli
+        ? `<div class="event-details">${escapeHtml(ev.dettagli)}</div>`
+        : "";
+
+      return `
+        <article class="event-item ${catClass(ev.categoria)}">
+          <div class="event-meta">
+            <span class="badge-time">${escapeHtml(ev.ora || "Tutto il giorno")}</span>
+            <span class="badge-cat">${escapeHtml(ev.categoria || "Altro")}</span>
+            ${dateBadge}
+          </div>
+          <div class="event-title">${escapeHtml(ev.titolo)}</div>
+          ${detailsHtml}
+          ${mapsBtn}
+        </article>
+      `;
+    }
+
+    function renderCalendar() {
+      const labelDate = new Date(viewYear, viewMonth, 1);
+      document.getElementById("monthLabel").textContent = monthFormatter.format(labelDate);
+
+      const grid = document.getElementById("daysGrid");
+      grid.innerHTML = "";
+
+      const firstWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day-cell empty";
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = toISO(viewYear, viewMonth + 1, day);
+        const dayEvents = allEvents.filter(e => e.data === iso);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell";
+        if (iso === todayISO) btn.classList.add("is-today");
+        if (iso === selectedISO) btn.classList.add("is-selected");
+
+        const dotsHtml = dayEvents.slice(0, 3)
+          .map(e => `<span class="dot" style="background:${catColor(e.categoria)}"></span>`)
+          .join("");
+
+        btn.innerHTML = `<span>${day}</span><div class="dots">${dotsHtml}</div>`;
+        btn.addEventListener("click", () => {
+          selectedISO = iso;
+          renderCalendar();
+          renderSelectedDay();
+        });
+        grid.appendChild(btn);
+      }
+
+      renderUpcoming();
+      renderPrintMonth();
+    }
+
+    function renderSelectedDay() {
+      const heading = document.getElementById("selectedDayHeading");
+      const container = document.getElementById("dayEventsContainer");
+      heading.textContent = "Impegni di " + fullDateFormatter.format(parseISO(selectedISO));
+
+      const dayEvents = allEvents.filter(e => e.data === selectedISO);
+      if (dayEvents.length === 0) {
+        container.innerHTML = `<div class="status-box">Nessun impegno previsto per questo giorno.</div>`;
+        return;
+      }
+      container.innerHTML = dayEvents.map(e => renderEventCard(e, false)).join("");
+    }
+
+    function renderUpcoming() {
+      const container = document.getElementById("upcomingContainer");
+      const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+      const list = allEvents.filter(e =>
+        e.data.startsWith(monthPrefix) && (monthPrefix !== todayISO.slice(0, 7) || e.data >= todayISO)
+      );
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="status-box">Nessun impegno in programma in questo mese.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(e => renderEventCard(e, true)).join("");
+    }
+
+    function renderPrintMonth() {
+      const labelText = monthFormatter.format(new Date(viewYear, viewMonth, 1));
+      const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+      const monthEvents = allEvents.filter(e => e.data.startsWith(monthPrefix));
+
+      document.getElementById("printMonthTitle").textContent = "Calendario Impegni — " + labelText;
+      document.getElementById("printTimestamp").textContent = "Aggiornato al " + printDateFormatter.format(new Date());
+      document.getElementById("printEventsHeading").textContent = "Tutti gli impegni di " + labelText;
+
+      const container = document.getElementById("printMonthContainer");
+      if (monthEvents.length === 0) {
+        container.innerHTML = `<div class="status-box">Nessun impegno registrato per questo mese.</div>`;
+        return;
+      }
+      container.innerHTML = monthEvents.map(e => renderEventCard(e, true)).join("");
+    }
+
+    async function loadEvents() {
+      const dayContainer = document.getElementById("dayEventsContainer");
+      const upContainer = document.getElementById("upcomingContainer");
+
+      if (!TOKEN) {
+        const msg = `<div class="status-box error">Link incompleto: manca la chiave di accesso.</div>`;
+        dayContainer.innerHTML = msg;
+        upContainer.innerHTML = msg;
+        return;
+      }
+
+      dayContainer.innerHTML = `<div class="status-box">Aggiornamento in corso...</div>`;
+
+      try {
+        const res = await fetch(`${API_URL}?k=${encodeURIComponent(TOKEN)}&t=${Date.now()}`);
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || "Errore nella lettura dei dati");
+        }
+        allEvents = json.events || [];
+        renderCalendar();
+        renderSelectedDay();
+      } catch (err) {
+        const msg = `<div class="status-box error">Impossibile caricare il calendario (${escapeHtml(err.message)}).</div>`;
+        dayContainer.innerHTML = msg;
+        upContainer.innerHTML = msg;
+      }
+    }
+
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById("btnToday").addEventListener("click", () => {
+      viewYear = today.getFullYear();
+      viewMonth = today.getMonth();
+      selectedISO = todayISO;
+      renderCalendar();
+      renderSelectedDay();
+    });
+
+    document.getElementById("btnRefresh").addEventListener("click", loadEvents);
+
+    document.getElementById("btnPrint").addEventListener("click", () => {
+      renderPrintMonth();
+      window.print();
+    });
+
+    renderCalendar();
+    loadEvents();
+  </script>
+</body>
+</html>
