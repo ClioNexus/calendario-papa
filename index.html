@@ -1,947 +1,642 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="theme-color" content="#1e3a8a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Calendario" />
-  <title>Calendario Impegni</title>
-  <style>
-    :root {
-      --bg: #f4f6fb;
-      --surface: #ffffff;
-      --primary: #1e3a8a;
-      --primary-soft: #e0e7ff;
-      --text: #111827;
-      --muted: #4b5563;
-      --border: #e5e7eb;
-      --cat-medico: #dc2626;
-      --cat-famiglia: #16a34a;
-      --cat-scadenza: #d97706;
-      --cat-altro: #2563eb;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding-bottom: 40px;
-    }
-
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    }
-
-    header h1 { font-size: 1.2rem; font-weight: 700; }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-header {
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-header.btn-print {
-      background: #ffffff;
-      color: var(--primary);
-      border-color: #ffffff;
-    }
-
-    main { max-width: 560px; margin: 0 auto; padding: 14px; }
-
-    /* Barra schede Calendario / Registro Ore */
-    .tabs-bar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 11px 12px;
-      border: 2px solid var(--primary);
-      background: var(--surface);
-      color: var(--primary);
-      font-size: 0.95rem;
-      font-weight: 700;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .tab-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .card {
-      background: var(--surface);
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      margin-bottom: 16px;
-    }
-
-    .cal-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      gap: 8px;
-    }
-
-    .cal-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      text-transform: capitalize;
-      text-align: center;
-      flex: 1;
-    }
-
-    .nav-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      min-width: 42px;
-      height: 42px;
-      font-size: 1.2rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .today-btn {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border: none;
-      border-radius: 10px;
-      padding: 0 12px;
-      height: 42px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .weekdays, .days-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      text-align: center;
-    }
-
-    .weekdays div {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-      padding-bottom: 6px;
-    }
-
-    .day-cell {
-      min-height: 48px;
-      border-radius: 12px;
-      border: 2px solid transparent;
-      background: transparent;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .day-cell.empty { pointer-events: none; }
-    .day-cell.is-today { background: var(--primary-soft); color: var(--primary); }
-    .day-cell.is-selected { border-color: var(--primary); background: var(--primary); color: #fff; }
-    .day-cell.is-selected .dot { border: 1px solid #fff; }
-
-    .dots { display: flex; gap: 3px; height: 7px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; }
-
-    .section-heading {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: var(--primary);
-      text-transform: capitalize;
-    }
-
-    .event-item {
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--cat-altro);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fafafa;
-    }
-
-    .event-item:last-child { margin-bottom: 0; }
-    .event-item.cat-medico { border-left-color: var(--cat-medico); }
-    .event-item.cat-famiglia { border-left-color: var(--cat-famiglia); }
-    .event-item.cat-scadenza { border-left-color: var(--cat-scadenza); }
-
-    .event-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-    }
-
-    .badge-time {
-      background: var(--primary);
-      color: #fff;
-      font-size: 0.88rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 8px;
-    }
-
-    .badge-cat {
-      background: var(--border);
-      color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 8px;
-    }
-
-    .event-title { font-size: 1.12rem; font-weight: 700; margin-bottom: 4px; }
-    .event-details { font-size: 0.98rem; color: var(--muted); margin-bottom: 6px; white-space: pre-line; }
-    .event-place { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
-
-    .maps-link {
-      display: inline-block;
-      background: #0f766e;
-      color: #fff;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 10px;
-    }
-
-    .status-box {
-      text-align: center;
-      padding: 20px 12px;
-      color: var(--muted);
-      font-size: 1rem;
-    }
-
-    .status-box.error { color: #b91c1c; font-weight: 600; }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      justify-content: center;
-    }
-
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
-
-    /* Stili Registro Ore */
-    .hours-summary {
-      background: var(--primary-soft);
-      border-left: 5px solid var(--primary);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--primary);
-    }
-
-    .hours-table-wrap {
-      overflow-x: auto;
-    }
-
-    .hours-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
-    }
-
-    .hours-table th,
-    .hours-table td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: top;
-    }
-
-    .hours-table th {
-      background: #f8fafc;
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 0.84rem;
-    }
-
-    .hours-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .hours-pausa {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    /* Sezioni visibili solo in stampa / PDF */
-    .print-only { display: none; }
-
-    .print-header {
-      border-bottom: 2px solid var(--primary);
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-    }
-
-    .print-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-    }
-
-    .print-header h2 {
-      font-size: 16pt;
-      color: var(--primary);
-      text-transform: capitalize;
-    }
-
-    .print-timestamp {
-      font-size: 9pt;
-      color: var(--muted);
-    }
-
-    /* === STILI DEDICATI STAMPA / PDF SU FOGLIO A4 === */
-    @page {
-      size: A4 portrait;
-      margin: 12mm;
-    }
-
-    @media print {
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      body {
-        background: #ffffff !important;
-        color: #111827 !important;
-        font-size: 10.5pt;
-        line-height: 1.35;
-        padding: 0;
-      }
-
-      header,
-      .no-print,
-      .tabs-bar,
-      .nav-btn,
-      .today-btn,
-      .maps-link {
-        display: none !important;
-      }
-
-      .print-only {
-        display: block !important;
-      }
-
-      main {
-        max-width: 100% !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      .card {
-        background: #ffffff !important;
-        box-shadow: none !important;
-        border: 1px solid #d1d5db;
-        border-radius: 8px;
-        padding: 10px 12px;
-        margin-bottom: 12px;
-      }
-
-      #calendarCard {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-
-      .cal-controls {
-        margin-bottom: 8px;
-      }
-
-      .cal-title {
-        font-size: 13pt;
-        color: var(--primary);
-      }
-
-      .weekdays, .days-grid {
-        gap: 3px;
-      }
-
-      .weekdays div {
-        font-size: 8.5pt;
-        padding-bottom: 4px;
-      }
-
-      .day-cell {
-        min-height: 34px;
-        border: 1px solid #e5e7eb !important;
-        border-radius: 6px;
-        font-size: 10pt;
-        gap: 2px;
-        background: #ffffff !important;
-        color: #111827 !important;
-      }
-
-      .day-cell.empty {
-        border-color: transparent !important;
-        background: transparent !important;
-      }
-
-      .day-cell.is-selected {
-        background: #ffffff !important;
-        color: #111827 !important;
-        border-color: #e5e7eb !important;
-      }
-
-      .day-cell.is-selected .dot {
-        border: none !important;
-      }
-
-      .day-cell.is-today {
-        background: #eff6ff !important;
-        color: var(--primary) !important;
-        border: 1.5px solid var(--primary) !important;
-      }
-
-      .legend {
-        margin-top: 8px;
-        padding-top: 6px;
-        font-size: 8.5pt;
-      }
-
-      .section-heading {
-        font-size: 12pt;
-        margin-bottom: 8px;
-        page-break-after: avoid;
-        break-after: avoid;
-      }
-
-      .event-item {
-        background: #ffffff !important;
-        border: 1px solid #d1d5db;
-        border-left-width: 5px;
-        border-radius: 8px;
-        padding: 8px 10px;
-        margin-bottom: 7px;
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-
-      .event-meta {
-        margin-bottom: 4px;
-        gap: 6px;
-      }
-
-      .badge-time {
-        font-size: 8.5pt;
-        padding: 2px 7px;
-      }
-
-      .badge-cat {
-        font-size: 8.5pt;
-        padding: 2px 7px;
-        background: #f3f4f6 !important;
-        border: 1px solid #d1d5db;
-      }
-
-      .event-title {
-        font-size: 11pt;
-        margin-bottom: 2px;
-      }
-
-      .event-details {
-        font-size: 9.5pt;
-        color: #374151 !important;
-        margin-bottom: 3px;
-      }
-
-      .event-place {
-        font-size: 9.5pt;
-        margin-bottom: 0;
-      }
-
-      .hours-summary {
-        background: #eff6ff !important;
-        border: 1px solid #bfdbfe;
-        border-left: 5px solid var(--primary);
-        padding: 10px 12px;
-      }
-
-      .hours-table th,
-      .hours-table td {
-        padding: 7px 6px;
-        font-size: 9.5pt;
-      }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Calendario</h1>
-    <div class="header-actions">
-      <button class="btn-header btn-print" id="btnPrint" type="button">Stampa PDF</button>
-      <button class="btn-header" id="btnRefresh" type="button">Aggiorna</button>
-    </div>
-  </header>
-
-  <main>
-    <div class="print-header print-only">
-      <div class="print-header-row">
-        <h2 id="printMonthTitle">Calendario Impegni</h2>
-        <span class="print-timestamp" id="printTimestamp"></span>
-      </div>
-    </div>
-
-    <div class="tabs-bar no-print">
-      <button class="tab-btn active" id="btnTabCalendar" type="button">📅 Calendario</button>
-      <button class="tab-btn" id="btnTabHours" type="button">⏱️ Registro Ore</button>
-    </div>
-
-    <!-- VISTA 1: CALENDARIO -->
-    <div id="view-calendar">
-      <section class="card" id="calendarCard">
-        <div class="cal-controls">
-          <button class="nav-btn" id="btnPrev" type="button" aria-label="Mese precedente">&lsaquo;</button>
-          <div class="cal-title" id="monthLabel"></div>
-          <button class="today-btn" id="btnToday" type="button">Oggi</button>
-          <button class="nav-btn" id="btnNext" type="button" aria-label="Mese successivo">&rsaquo;</button>
-        </div>
-
-        <div class="weekdays">
-          <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
-        </div>
-        <div class="days-grid" id="daysGrid"></div>
-
-        <div class="legend">
-          <span><i class="dot" style="background:var(--cat-medico)"></i> Medico</span>
-          <span><i class="dot" style="background:var(--cat-famiglia)"></i> Famiglia</span>
-          <span><i class="dot" style="background:var(--cat-scadenza)"></i> Scadenza</span>
-          <span><i class="dot" style="background:var(--cat-altro)"></i> Altro</span>
-        </div>
-      </section>
-
-      <section class="card no-print" id="selectedDayCard">
-        <div class="section-heading" id="selectedDayHeading">Impegni del giorno</div>
-        <div id="dayEventsContainer">
-          <div class="status-box">Caricamento impegni...</div>
-        </div>
-      </section>
-
-      <section class="card no-print" id="upcomingCard">
-        <div class="section-heading">Prossimi impegni del mese</div>
-        <div id="upcomingContainer">
-          <div class="status-box">Caricamento...</div>
-        </div>
-      </section>
-
-      <section class="card print-only" id="printEventsCard">
-        <div class="section-heading" id="printEventsHeading">Tutti gli impegni del mese</div>
-        <div id="printMonthContainer"></div>
-      </section>
-    </div>
-
-    <!-- VISTA 2: REGISTRO ORE -->
-    <div id="view-hours" style="display:none;">
-      <section class="card">
-        <div class="cal-controls">
-          <button class="nav-btn" id="btnHoursPrev" type="button" aria-label="Mese precedente">&lsaquo;</button>
-          <div class="cal-title" id="hoursMonthLabel"></div>
-          <button class="today-btn" id="btnHoursToday" type="button">Oggi</button>
-          <button class="nav-btn" id="btnHoursNext" type="button" aria-label="Mese successivo">&rsaquo;</button>
-        </div>
-
-        <div class="hours-summary">
-          <span>Totale ore del mese</span>
-          <span id="hoursMonthTotal">0,00 h</span>
-        </div>
-
-        <div class="hours-table-wrap">
-          <table class="hours-table">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Orario</th>
-                <th>Ore</th>
-                <th>Attività</th>
-              </tr>
-            </thead>
-            <tbody id="hoursTbody">
-              <tr><td colspan="4" class="status-box">Caricamento ore...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwHRbRMZbsVhhUKvZ9uyvEzHf49togrfQvXn5UjBb73XHsMXdzNpWdnVqSYmuAoydgX/exec";
-
-    const params = new URLSearchParams(window.location.search);
-    const TOKEN = params.get("k") || "";
-
-    const today = new Date();
-    const todayISO = toISO(today.getFullYear(), today.getMonth() + 1, today.getDate());
-
-    let activeTab = "calendar";
-    let viewYear = today.getFullYear();
-    let viewMonth = today.getMonth();
-    let selectedISO = todayISO;
-
-    let hoursYear = today.getFullYear();
-    let hoursMonth = today.getMonth();
-
-    let allEvents = [];
-    let allHours = [];
-
-    const monthFormatter = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
-    const fullDateFormatter = new Intl.DateTimeFormat("it-IT", {
-      weekday: "long", day: "numeric", month: "long"
+// === CONFIGURAZIONE ===
+const SECRET_TOKEN = "xh94m2k7p8v3q6z1";
+const ADMIN_TOKEN = "adm7k9p2x4m8v3q6"; // Token solo per te: usalo nel tuo link (&a=...), mai in quello di papà
+const TURNO_KEYWORD = "turno"; // Ogni impegno il cui titolo contiene questa parola viene gestito come turno
+
+const CALENDAR_ID = "00623a6aca90bc237f127fff5fdf6b4a0738bd82448bf54e948f4d83ac2d4251@group.calendar.google.com";
+const WEBAPP_URL = "https://clionexus.github.io/calendario-papa/?k=" + SECRET_TOKEN;
+const SHEET_NAME = "Impegni";
+const HOURS_SHEET_NAME = "Registro_Ore";
+const SPREADSHEET_ID = "";
+
+// Durata predefinita in minuti per gli impegni con orario
+const DURATA_DEFAULT_MIN = 60;
+
+// Configurazione ntfy conservata (inattiva con il trigger Calendar)
+const NTFY_TOPIC = "agenda-papa-bg-4829kt";
+const INVIA_SE_NESSUN_IMPEGNO = false;
+
+// 1. Endpoint GET per la Web App HTML (Impegni + Registro Ore + Auto-Matching Turni)
+function doGet(e) {
+  if (!e || !e.parameter || e.parameter.k !== SECRET_TOKEN) {
+    return jsonResponse({ ok: false, error: "Accesso non autorizzato" });
+  }
+
+  const isAdmin = Boolean(e.parameter.a && e.parameter.a === ADMIN_TOKEN);
+
+  const sheet = getFoglioImpegni();
+  if (!sheet) {
+    return jsonResponse({ ok: false, error: "Foglio 'Impegni' non trovato" });
+  }
+
+  const tz = Session.getScriptTimeZone() || "Europe/Rome";
+  const range = sheet.getDataRange();
+  const rows = range.getValues();
+  const displayRows = range.getDisplayValues();
+  const events = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const [dataVal, oraVal, titolo, luogo, dettagli, categoria] = rows[i];
+    if (!dataVal || !titolo) continue;
+
+    const dataStr = formattaDataISO(dataVal, tz) || formattaDataISO(displayRows[i][0], tz);
+    if (!dataStr) continue;
+
+    const oraStr = formattaOra(displayRows[i][1], tz) || formattaOra(oraVal, tz);
+
+    events.push({
+      data: dataStr,
+      ora: oraStr,
+      titolo: String(titolo).trim(),
+      luogo: luogo ? String(luogo).trim() : "",
+      dettagli: dettagli ? String(dettagli).trim() : "",
+      categoria: categoria ? String(categoria).trim() : "Altro"
     });
-    const printDateFormatter = new Intl.DateTimeFormat("it-IT", {
-      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+  }
+
+  events.sort((a, b) => (a.data + " " + a.ora).localeCompare(b.data + " " + b.ora));
+
+  const hours = leggiRegistroOre_(tz);
+  const scheduledShifts = abbinaTurni_(events, hours);
+
+  return jsonResponse({
+    ok: true,
+    isAdmin: isAdmin,
+    events: events,
+    hours: hours,
+    scheduledShifts: scheduledShifts
+  });
+}
+
+// 1b. Endpoint POST riservato all'amministratore (convalida turno -> scrive su Registro_Ore)
+function doPost(e) {
+  let body;
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "";
+    body = JSON.parse(raw);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: "Richiesta JSON non valida" });
+  }
+
+  if (!body || body.k !== SECRET_TOKEN || body.a !== ADMIN_TOKEN) {
+    return jsonResponse({ ok: false, error: "Operazione consentita solo all'amministratore" });
+  }
+
+  if (body.action !== "convalida_turno") {
+    return jsonResponse({ ok: false, error: "Azione non riconosciuta" });
+  }
+
+  const dataISO = String(body.data || "").trim();
+  const inizioStr = formattaOra(body.inizio, "Europe/Rome");
+  const fineStr = formattaOra(body.fine, "Europe/Rome");
+  const pausaNum = Math.max(0, parseInt(body.pausa, 10) || 0);
+  const attivitaStr = String(body.attivita || "Turno").trim() || "Turno";
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) {
+    return jsonResponse({ ok: false, error: "Data non valida (atteso AAAA-MM-GG)" });
+  }
+  if (!inizioStr || !fineStr) {
+    return jsonResponse({ ok: false, error: "Inserisci sia l'orario di inizio che l'orario di fine" });
+  }
+
+  const [y, m, d] = dataISO.split("-").map(Number);
+  const [hIn, mIn] = inizioStr.split(":").map(Number);
+  const [hOut, mOut] = fineStr.split(":").map(Number);
+
+  if (hIn > 23 || mIn > 59 || hOut > 23 || mOut > 59) {
+    return jsonResponse({ ok: false, error: "Orario fuori intervallo (00:00–23:59)" });
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return jsonResponse({ ok: false, error: "Sistema occupato, riprova tra qualche secondo" });
+  }
+
+  try {
+    const sheet = getFoglioRegistroOre_();
+    if (!sheet) {
+      return jsonResponse({ ok: false, error: "Foglio 'Registro_Ore' non trovato" });
+    }
+
+    const tz = Session.getScriptTimeZone() || "Europe/Rome";
+
+    // Controllo anti-duplicato esatto (stessa data + inizio + fine)
+    const esistenti = leggiRegistroOre_(tz);
+    const duplicato = esistenti.some(h =>
+      h.data === dataISO && h.inizio === inizioStr && h.fine === fineStr
+    );
+    if (duplicato) {
+      return jsonResponse({ ok: false, error: "Questo turno risulta già convalidato nel registro." });
+    }
+
+    // Trova la prima riga realmente libera guardando colonna A (ignora le formule vuote in E2:E100)
+    const maxScan = Math.max(sheet.getLastRow(), 2);
+    const colA = sheet.getRange(2, 1, maxScan - 1, 1).getValues();
+    let targetRow = maxScan + 1;
+    for (let i = 0; i < colA.length; i++) {
+      if (colA[i][0] === "" || colA[i][0] === null) {
+        targetRow = i + 2;
+        break;
+      }
+    }
+
+    // Seriali nativi di Google Sheets (immuni a shift di fuso orario / ora legale)
+    const dateSerial = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+    const startFrac = (hIn * 60 + mIn) / 1440;
+    const endFrac = (hOut * 60 + mOut) / 1440;
+
+    // Scrive A..D e F senza toccare la formula presente in colonna E
+    sheet.getRange(targetRow, 1).setValue(dateSerial).setNumberFormat("dd/MM/yyyy");
+    sheet.getRange(targetRow, 2).setValue(startFrac).setNumberFormat("HH:mm");
+    sheet.getRange(targetRow, 3).setValue(endFrac).setNumberFormat("HH:mm");
+    sheet.getRange(targetRow, 4).setValue(pausaNum).setNumberFormat("0");
+    sheet.getRange(targetRow, 6).setValue(attivitaStr);
+
+    // Se oltre la riga 100 (o se E è senza formula), copia la formula dalla riga 2
+    const cellE = sheet.getRange(targetRow, 5);
+    if (!cellE.getFormula()) {
+      const refE2 = sheet.getRange(2, 5);
+      if (refE2.getFormula()) {
+        refE2.copyTo(cellE, SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
+        cellE.setNumberFormat("0.00");
+      }
+    }
+
+    SpreadsheetApp.flush();
+    const oreCalcolate = Number(cellE.getValue()) || 0;
+
+    return jsonResponse({
+      ok: true,
+      row: targetRow,
+      ore: oreCalcolate
     });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: "Errore scrittura foglio: " + err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-    function toISO(y, m, d) {
-      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    }
+// === AUTO-MATCHING TRA IMPEGNI E REGISTRO ORE ===
+function fasciaOraria_(oraStr) {
+  if (!oraStr) return "giorno";
+  const hh = parseInt(String(oraStr).split(":")[0], 10);
+  if (isNaN(hh)) return "giorno";
+  return hh < 16 ? "pranzo" : "cena";
+}
 
-    function parseISO(iso) {
-      const [y, m, d] = iso.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    }
+function abbinaTurni_(events, hours) {
+  const usedHours = {};
+  const matchedEventIdx = {};
+  const turnoEvents = [];
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const isTurno = ev.titolo.toLowerCase().indexOf(TURNO_KEYWORD) !== -1;
+    ev.isTurno = isTurno;
+    ev.convalidato = false;
+    if (isTurno) turnoEvents.push(i);
+  }
 
-    function catClass(cat) {
-      const c = String(cat || "").toLowerCase();
-      if (c.includes("medic") || c.includes("salut") || c.includes("visit")) return "cat-medico";
-      if (c.includes("famigl") || c.includes("casa")) return "cat-famiglia";
-      if (c.includes("scad") || c.includes("bollett") || c.includes("pagam")) return "cat-scadenza";
-      return "cat-altro";
-    }
+  // Passaggio 1: match preciso per Data + Fascia oraria (supporta doppi turni pranzo/cena)
+  for (let t = 0; t < turnoEvents.length; t++) {
+    const evIdx = turnoEvents[t];
+    const ev = events[evIdx];
+    const evFascia = fasciaOraria_(ev.ora);
 
-    function catColor(cat) {
-      const cls = catClass(cat);
-      if (cls === "cat-medico") return "var(--cat-medico)";
-      if (cls === "cat-famiglia") return "var(--cat-famiglia)";
-      if (cls === "cat-scadenza") return "var(--cat-scadenza)";
-      return "var(--cat-altro)";
-    }
-
-    function switchTab(tab) {
-      activeTab = tab;
-      const isCal = tab === "calendar";
-      document.getElementById("view-calendar").style.display = isCal ? "block" : "none";
-      document.getElementById("view-hours").style.display = isCal ? "none" : "block";
-      document.getElementById("btnTabCalendar").classList.toggle("active", isCal);
-      document.getElementById("btnTabHours").classList.toggle("active", !isCal);
-      if (!isCal) renderHours();
-    }
-
-    function renderEventCard(ev, showDate = false) {
-      const dateBadge = showDate
-        ? `<span class="badge-cat">${escapeHtml(fullDateFormatter.format(parseISO(ev.data)))}</span>`
-        : "";
-      const mapsBtn = ev.luogo
-        ? `<div class="event-place">Luogo: ${escapeHtml(ev.luogo)}</div>
-           <a class="maps-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.luogo)}">Apri su Google Maps</a>`
-        : "";
-      const detailsHtml = ev.dettagli
-        ? `<div class="event-details">${escapeHtml(ev.dettagli)}</div>`
-        : "";
-
-      return `
-        <article class="event-item ${catClass(ev.categoria)}">
-          <div class="event-meta">
-            <span class="badge-time">${escapeHtml(ev.ora || "Tutto il giorno")}</span>
-            <span class="badge-cat">${escapeHtml(ev.categoria || "Altro")}</span>
-            ${dateBadge}
-          </div>
-          <div class="event-title">${escapeHtml(ev.titolo)}</div>
-          ${detailsHtml}
-          ${mapsBtn}
-        </article>
-      `;
-    }
-
-    function renderCalendar() {
-      const labelDate = new Date(viewYear, viewMonth, 1);
-      document.getElementById("monthLabel").textContent = monthFormatter.format(labelDate);
-
-      const grid = document.getElementById("daysGrid");
-      grid.innerHTML = "";
-
-      const firstWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
-      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-
-      for (let i = 0; i < firstWeekday; i++) {
-        const empty = document.createElement("div");
-        empty.className = "day-cell empty";
-        grid.appendChild(empty);
+    for (let hIdx = 0; hIdx < hours.length; hIdx++) {
+      if (usedHours[hIdx]) continue;
+      const h = hours[hIdx];
+      if (h.data === ev.data && fasciaOraria_(h.inizio) === evFascia) {
+        collegaTurno_(ev, h);
+        usedHours[hIdx] = true;
+        matchedEventIdx[evIdx] = true;
+        break;
       }
+    }
+  }
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const iso = toISO(viewYear, viewMonth + 1, day);
-        const dayEvents = allEvents.filter(e => e.data === iso);
+  // Passaggio 2: fallback solo per Data sui turni rimasti non abbinati
+  for (let t = 0; t < turnoEvents.length; t++) {
+    const evIdx = turnoEvents[t];
+    if (matchedEventIdx[evIdx]) continue;
+    const ev = events[evIdx];
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "day-cell";
-        if (iso === todayISO) btn.classList.add("is-today");
-        if (iso === selectedISO) btn.classList.add("is-selected");
-
-        const dotsHtml = dayEvents.slice(0, 3)
-          .map(e => `<span class="dot" style="background:${catColor(e.categoria)}"></span>`)
-          .join("");
-
-        btn.innerHTML = `<span>${day}</span><div class="dots">${dotsHtml}</div>`;
-        btn.addEventListener("click", () => {
-          selectedISO = iso;
-          renderCalendar();
-          renderSelectedDay();
-        });
-        grid.appendChild(btn);
+    for (let hIdx = 0; hIdx < hours.length; hIdx++) {
+      if (usedHours[hIdx]) continue;
+      const h = hours[hIdx];
+      if (h.data === ev.data) {
+        collegaTurno_(ev, h);
+        usedHours[hIdx] = true;
+        matchedEventIdx[evIdx] = true;
+        break;
       }
+    }
+  }
 
-      renderUpcoming();
-      renderPrintMonth();
+  // Marca come convalidati anche eventuali turni extra presenti solo in Registro_Ore
+  for (let hIdx = 0; hIdx < hours.length; hIdx++) {
+    if (!hours[hIdx].stato) {
+      hours[hIdx].stato = "convalidato";
+      hours[hIdx].daProgramma = false;
+    }
+  }
+
+  // Costruisce la lista dei turni programmati ancora da convalidare
+  const scheduledShifts = [];
+  for (let t = 0; t < turnoEvents.length; t++) {
+    const evIdx = turnoEvents[t];
+    if (matchedEventIdx[evIdx]) continue;
+    const ev = events[evIdx];
+    scheduledShifts.push({
+      data: ev.data,
+      inizio: ev.ora || "",
+      fine: "",
+      pausa: 0,
+      ore: 0,
+      attivita: ev.titolo,
+      dettagli: ev.dettagli || "",
+      luogo: ev.luogo || "",
+      stato: "programmato"
+    });
+  }
+
+  scheduledShifts.sort((a, b) => (a.data + " " + a.inizio).localeCompare(b.data + " " + b.inizio));
+  return scheduledShifts;
+}
+
+function collegaTurno_(ev, h) {
+  ev.convalidato = true;
+  ev.oreEffettive = h.ore;
+  ev.inizioEffettivo = h.inizio;
+  ev.fineEffettiva = h.fine;
+  h.stato = "convalidato";
+  h.daProgramma = true;
+  if (!h.dettagli && ev.dettagli) h.dettagli = ev.dettagli;
+  if (!h.luogo && ev.luogo) h.luogo = ev.luogo;
+}
+
+// 2. Sincronizzazione automatica Foglio -> Google Calendar condiviso
+function sincronizzaGoogleCalendar() {
+  if (!CALENDAR_ID || CALENDAR_ID.includes("INCOLLA_QUI")) {
+    throw new Error("Inserisci prima l'ID del calendario nella riga 3 (CALENDAR_ID).");
+  }
+
+  const cal = CalendarApp.getCalendarById(CALENDAR_ID);
+  if (!cal) {
+    throw new Error("Calendario non trovato. Verifica CALENDAR_ID nelle impostazioni di Google Calendar.");
+  }
+
+  const sheet = getFoglioImpegni();
+  if (!sheet) {
+    throw new Error("Foglio '" + SHEET_NAME + "' non trovato.");
+  }
+
+  const tz = Session.getScriptTimeZone() || "Europe/Rome";
+  const rows = sheet.getDataRange().getValues();
+  const activeIds = {};
+  let creati = 0;
+  let aggiornati = 0;
+  let eliminati = 0;
+
+  for (let i = 1; i < rows.length; i++) {
+    const [dataVal, oraVal, titolo, luogo, dettagli, categoria, avvisoMin, , eventIdCell] = rows[i];
+    const rowNum = i + 1;
+    const eventId = eventIdCell ? String(eventIdCell).trim() : "";
+
+    if (!dataVal || !titolo) {
+      if (eventId) {
+        eliminaEventoSicuro(cal, eventId);
+        sheet.getRange(rowNum, 9).clearContent();
+        eliminati++;
+      }
+      continue;
     }
 
-    function renderSelectedDay() {
-      const heading = document.getElementById("selectedDayHeading");
-      const container = document.getElementById("dayEventsContainer");
-      heading.textContent = "Impegni di " + fullDateFormatter.format(parseISO(selectedISO));
+    const iso = formattaDataISO(dataVal, tz);
+    if (!iso) continue;
 
-      const dayEvents = allEvents.filter(e => e.data === selectedISO);
-      if (dayEvents.length === 0) {
-        container.innerHTML = `<div class="status-box">Nessun impegno previsto per questo giorno.</div>`;
-        return;
-      }
-      container.innerHTML = dayEvents.map(e => renderEventCard(e, false)).join("");
+    const [y, m, d] = iso.split("-").map(Number);
+    const oraStr = formattaOra(oraVal, tz);
+    const isAllDay = !oraStr;
+
+    const catStr = categoria ? String(categoria).trim() : "Altro";
+    const titleFinal = (catStr && catStr.toLowerCase() !== "altro")
+      ? "[" + catStr + "] " + String(titolo).trim()
+      : String(titolo).trim();
+
+    const locationFinal = luogo ? String(luogo).trim() : "";
+    const descParts = [];
+    if (dettagli) descParts.push(String(dettagli).trim());
+    descParts.push("Categoria: " + catStr);
+    descParts.push("Calendario mensile completo: " + WEBAPP_URL);
+    const descFinal = descParts.join("\n\n");
+
+    let startDate, endDate;
+    if (isAllDay) {
+      startDate = new Date(y, m - 1, d);
+    } else {
+      const [hh, mm] = oraStr.split(":").map(Number);
+      startDate = new Date(y, m - 1, d, hh, mm, 0, 0);
+      endDate = new Date(startDate.getTime() + DURATA_DEFAULT_MIN * 60000);
     }
 
-    function renderUpcoming() {
-      const container = document.getElementById("upcomingContainer");
-      const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
-      const list = allEvents.filter(e =>
-        e.data.startsWith(monthPrefix) && (monthPrefix !== todayISO.slice(0, 7) || e.data >= todayISO)
-      );
-
-      if (list.length === 0) {
-        container.innerHTML = `<div class="status-box">Nessun impegno in programma in questo mese.</div>`;
-        return;
-      }
-      container.innerHTML = list.map(e => renderEventCard(e, true)).join("");
-    }
-
-    function renderHours() {
-      const labelText = monthFormatter.format(new Date(hoursYear, hoursMonth, 1));
-      document.getElementById("hoursMonthLabel").textContent = labelText;
-
-      const monthPrefix = `${hoursYear}-${String(hoursMonth + 1).padStart(2, "0")}`;
-      const list = allHours
-        .filter(h => h.data && h.data.startsWith(monthPrefix))
-        .sort((a, b) => (a.data + " " + (a.inizio || "")).localeCompare(b.data + " " + (b.inizio || "")));
-
-      const tbody = document.getElementById("hoursTbody");
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="status-box">Nessuna ora registrata in questo mese.</td></tr>`;
-        document.getElementById("hoursMonthTotal").textContent = "0,00 h";
-        return;
-      }
-
-      let total = 0;
-      tbody.innerHTML = list.map(item => {
-        const oreNum = Number(item.ore) || 0;
-        total += oreNum;
-        const parts = item.data.split("-");
-        const dataIT = `${parts[2]}/${parts[1]}`;
-        const orario = (item.inizio && item.fine)
-          ? `${escapeHtml(item.inizio)}–${escapeHtml(item.fine)}`
-          : (item.inizio ? escapeHtml(item.inizio) : "-");
-        const pausaHtml = item.pausa > 0
-          ? `<span class="hours-pausa">pausa ${escapeHtml(item.pausa)}m</span>`
-          : "";
-
-        return `
-          <tr>
-            <td><strong>${escapeHtml(dataIT)}</strong></td>
-            <td>${orario}${pausaHtml}</td>
-            <td><strong>${oreNum.toFixed(2).replace(".", ",")}</strong></td>
-            <td>${escapeHtml(item.attivita || "-")}</td>
-          </tr>
-        `;
-      }).join("");
-
-      document.getElementById("hoursMonthTotal").textContent = `${total.toFixed(2).replace(".", ",")} h`;
-    }
-
-    function renderPrintMonth() {
-      document.getElementById("printTimestamp").textContent = "Aggiornato al " + printDateFormatter.format(new Date());
-
-      if (activeTab === "hours") {
-        const labelText = monthFormatter.format(new Date(hoursYear, hoursMonth, 1));
-        document.getElementById("printMonthTitle").textContent = "Registro Ore — " + labelText;
-        renderHours();
-        return;
-      }
-
-      const labelText = monthFormatter.format(new Date(viewYear, viewMonth, 1));
-      const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
-      const monthEvents = allEvents.filter(e => e.data.startsWith(monthPrefix));
-
-      document.getElementById("printMonthTitle").textContent = "Calendario Impegni — " + labelText;
-      document.getElementById("printEventsHeading").textContent = "Tutti gli impegni di " + labelText;
-
-      const container = document.getElementById("printMonthContainer");
-      if (monthEvents.length === 0) {
-        container.innerHTML = `<div class="status-box">Nessun impegno registrato per questo mese.</div>`;
-        return;
-      }
-      container.innerHTML = monthEvents.map(e => renderEventCard(e, true)).join("");
-    }
-
-    async function loadEvents() {
-      const dayContainer = document.getElementById("dayEventsContainer");
-      const upContainer = document.getElementById("upcomingContainer");
-      const hoursTbody = document.getElementById("hoursTbody");
-
-      if (!TOKEN) {
-        const msg = `<div class="status-box error">Link incompleto: manca la chiave di accesso.</div>`;
-        dayContainer.innerHTML = msg;
-        upContainer.innerHTML = msg;
-        hoursTbody.innerHTML = `<tr><td colspan="4" class="status-box error">Link incompleto: manca la chiave di accesso.</td></tr>`;
-        return;
-      }
-
-      dayContainer.innerHTML = `<div class="status-box">Aggiornamento in corso...</div>`;
-
+    let ev = null;
+    if (eventId) {
       try {
-        const res = await fetch(`${API_URL}?k=${encodeURIComponent(TOKEN)}&t=${Date.now()}`);
-        const json = await res.json();
-        if (!json.ok) {
-          throw new Error(json.error || "Errore nella lettura dei dati");
-        }
-        allEvents = json.events || [];
-        allHours = json.hours || [];
-        renderCalendar();
-        renderSelectedDay();
-        renderHours();
+        ev = cal.getEventById(eventId);
       } catch (err) {
-        const msg = `<div class="status-box error">Impossibile caricare il calendario (${escapeHtml(err.message)}).</div>`;
-        dayContainer.innerHTML = msg;
-        upContainer.innerHTML = msg;
-        hoursTbody.innerHTML = `<tr><td colspan="4" class="status-box error">Impossibile caricare le ore (${escapeHtml(err.message)}).</td></tr>`;
+        ev = null;
       }
     }
 
-    document.getElementById("btnTabCalendar").addEventListener("click", () => switchTab("calendar"));
-    document.getElementById("btnTabHours").addEventListener("click", () => switchTab("hours"));
+    if (ev && ev.isAllDayEvent() !== isAllDay) {
+      ev.deleteEvent();
+      ev = null;
+    }
 
-    document.getElementById("btnPrev").addEventListener("click", () => {
-      viewMonth--;
-      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-      renderCalendar();
+    if (!ev) {
+      if (isAllDay) {
+        ev = cal.createAllDayEvent(titleFinal, startDate, {
+          description: descFinal,
+          location: locationFinal
+        });
+      } else {
+        ev = cal.createEvent(titleFinal, startDate, endDate, {
+          description: descFinal,
+          location: locationFinal
+        });
+      }
+
+      const preavviso = Number(avvisoMin);
+      if (!isNaN(preavviso) && preavviso > 0) {
+        ev.addPopupReminder(preavviso);
+      }
+
+      applicaColoreCategoria(ev, catStr);
+      const newId = ev.getId();
+      sheet.getRange(rowNum, 9).setValue(newId);
+      activeIds[newId] = true;
+      creati++;
+    } else {
+      let modificato = false;
+
+      if (ev.getTitle() !== titleFinal) {
+        ev.setTitle(titleFinal);
+        modificato = true;
+      }
+      if ((ev.getDescription() || "") !== descFinal) {
+        ev.setDescription(descFinal);
+        modificato = true;
+      }
+      if ((ev.getLocation() || "") !== locationFinal) {
+        ev.setLocation(locationFinal);
+        modificato = true;
+      }
+
+      if (isAllDay) {
+        const currentIso = Utilities.formatDate(ev.getAllDayStartDate(), tz, "yyyy-MM-dd");
+        if (currentIso !== iso) {
+          ev.setAllDayDate(startDate);
+          modificato = true;
+        }
+      } else {
+        if (ev.getStartTime().getTime() !== startDate.getTime()) {
+          ev.setTime(startDate, endDate);
+          modificato = true;
+        }
+      }
+
+      if (modificato) {
+        applicaColoreCategoria(ev, catStr);
+        aggiornati++;
+      }
+
+      activeIds[ev.getId()] = true;
+    }
+  }
+
+  const now = new Date();
+  const rangeStart = new Date(now.getTime() - 30 * 86400000);
+  const rangeEnd = new Date(now.getTime() + 365 * 86400000);
+  const calendarEvents = cal.getEvents(rangeStart, rangeEnd);
+
+  for (let j = 0; j < calendarEvents.length; j++) {
+    const cev = calendarEvents[j];
+    const desc = cev.getDescription() || "";
+    if (desc.indexOf(WEBAPP_URL) !== -1 && !activeIds[cev.getId()]) {
+      cev.deleteEvent();
+      eliminati++;
+    }
+  }
+
+  Logger.log("Sync completata — Creati: " + creati + ", Aggiornati: " + aggiornati + ", Eliminati: " + eliminati);
+}
+
+// 3. Esegui una sola volta: attiva il sync ogni 10 minuti e rimuove i vecchi trigger ntfy
+function impostaTriggerCalendario() {
+  const triggers = ScriptApp.getProjectTriggers();
+  let syncEsistente = false;
+
+  triggers.forEach(t => {
+    const fn = t.getHandlerFunction();
+    if (fn === "controllaNotifiche" || fn === "inviaRiepilogoMattutino") {
+      ScriptApp.deleteTrigger(t);
+    } else if (fn === "sincronizzaGoogleCalendar") {
+      syncEsistente = true;
+    }
+  });
+
+  if (!syncEsistente) {
+    ScriptApp.newTrigger("sincronizzaGoogleCalendar")
+      .timeBased()
+      .everyMinutes(10)
+      .create();
+  }
+
+  Logger.log("Trigger attivo: sincronizzaGoogleCalendar ogni 10 minuti.");
+}
+
+// === FUNZIONI NTFY PRECEDENTI (CONSERVATE COME BACKUP) ===
+function controllaNotifiche() {
+  const sheet = getFoglioImpegni();
+  if (!sheet) return;
+  const tz = Session.getScriptTimeZone() || "Europe/Rome";
+  const rows = sheet.getDataRange().getValues();
+  const now = new Date();
+
+  for (let i = 1; i < rows.length; i++) {
+    const [dataVal, oraVal, titolo, luogo, dettagli, , avvisoMin, notificato] = rows[i];
+    if (notificato === true || notificato === "TRUE" || !dataVal || !titolo) continue;
+    const eventDate = costruisciDataOra(dataVal, oraVal, tz);
+    if (!eventDate) continue;
+    const diffMin = (eventDate.getTime() - now.getTime()) / 60000;
+    const soglia = Number(avvisoMin) || 60;
+    if (diffMin <= soglia && diffMin > -15) {
+      const oraStr = formattaOra(oraVal, tz) || "Oggi";
+      const righe = ["Orario: " + oraStr];
+      if (luogo) righe.push("Luogo: " + String(luogo).trim());
+      if (dettagli) righe.push("Dettagli: " + String(dettagli).trim());
+      inviaNotificaNtfy(String(titolo).trim(), righe.join("\n"));
+      sheet.getRange(i + 1, 8).setValue(true);
+    }
+  }
+}
+
+function inviaNotificaNtfy(titolo, messaggio, opzioni) {
+  const opts = opzioni || {};
+  const titleFinal = opts.titoloCompleto ? titolo : ("Promemoria: " + titolo);
+  UrlFetchApp.fetch("https://ntfy.sh", {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify({
+      topic: NTFY_TOPIC,
+      title: titleFinal,
+      message: messaggio,
+      priority: opts.priority || 4,
+      tags: opts.tags || ["calendar"],
+      click: WEBAPP_URL
+    })
+  });
+}
+
+// === LETTURA REGISTRO ORE ===
+function leggiRegistroOre_(tz) {
+  const sheet = getFoglioRegistroOre_();
+  if (!sheet) return [];
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  const range = sheet.getRange(2, 1, lastRow - 1, 6);
+  const rows = range.getValues();
+  const displayRows = range.getDisplayValues();
+  const out = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const [dataVal, inizioVal, fineVal, pausaVal, oreVal, attivitaVal] = rows[i];
+    if (!dataVal) continue;
+
+    const dataStr = formattaDataISO(dataVal, tz) || formattaDataISO(displayRows[i][0], tz);
+    if (!dataStr) continue;
+
+    const inizioStr = formattaOra(displayRows[i][1], tz) || formattaOra(inizioVal, tz);
+    const fineStr = formattaOra(displayRows[i][2], tz) || formattaOra(fineVal, tz);
+    const pausaNum = Number(String(pausaVal || 0).replace(",", ".")) || 0;
+    const oreNum = Number(String(oreVal || 0).replace(",", ".")) || 0;
+
+    out.push({
+      data: dataStr,
+      inizio: inizioStr,
+      fine: fineStr,
+      pausa: pausaNum,
+      ore: oreNum,
+      attivita: attivitaVal ? String(attivitaVal).trim() : ""
     });
+  }
 
-    document.getElementById("btnNext").addEventListener("click", () => {
-      viewMonth++;
-      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-      renderCalendar();
-    });
+  out.sort((a, b) => (a.data + " " + a.inizio).localeCompare(b.data + " " + b.inizio));
+  return out;
+}
 
-    document.getElementById("btnToday").addEventListener("click", () => {
-      viewYear = today.getFullYear();
-      viewMonth = today.getMonth();
-      selectedISO = todayISO;
-      renderCalendar();
-      renderSelectedDay();
-    });
+// === UTILITY ===
+function getFoglioImpegni() {
+  const ss = SPREADSHEET_ID
+    ? SpreadsheetApp.openById(SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  return ss ? ss.getSheetByName(SHEET_NAME) : null;
+}
 
-    document.getElementById("btnHoursPrev").addEventListener("click", () => {
-      hoursMonth--;
-      if (hoursMonth < 0) { hoursMonth = 11; hoursYear--; }
-      renderHours();
-    });
+function getFoglioRegistroOre_() {
+  const ss = SPREADSHEET_ID
+    ? SpreadsheetApp.openById(SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  return ss ? ss.getSheetByName(HOURS_SHEET_NAME) : null;
+}
 
-    document.getElementById("btnHoursNext").addEventListener("click", () => {
-      hoursMonth++;
-      if (hoursMonth > 11) { hoursMonth = 0; hoursYear++; }
-      renderHours();
-    });
+function eliminaEventoSicuro(cal, eventId) {
+  try {
+    const ev = cal.getEventById(eventId);
+    if (ev) ev.deleteEvent();
+  } catch (err) {
+    Logger.log("Evento già assente: " + eventId);
+  }
+}
 
-    document.getElementById("btnHoursToday").addEventListener("click", () => {
-      hoursYear = today.getFullYear();
-      hoursMonth = today.getMonth();
-      renderHours();
-    });
+function applicaColoreCategoria(ev, cat) {
+  try {
+    const c = String(cat || "").toLowerCase();
+    if (c.includes("medic") || c.includes("salut") || c.includes("visit")) {
+      ev.setColor(CalendarApp.EventColor.RED);
+    } else if (c.includes("famigl") || c.includes("casa")) {
+      ev.setColor(CalendarApp.EventColor.GREEN);
+    } else if (c.includes("scad") || c.includes("bollett") || c.includes("pagam")) {
+      ev.setColor(CalendarApp.EventColor.ORANGE);
+    } else {
+      ev.setColor(CalendarApp.EventColor.BLUE);
+    }
+  } catch (err) {
+    // Ignora se il colore non è applicabile
+  }
+}
 
-    document.getElementById("btnRefresh").addEventListener("click", loadEvents);
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-    document.getElementById("btnPrint").addEventListener("click", () => {
-      renderPrintMonth();
-      window.print();
-    });
+function formattaDataISO(val, tz) {
+  if (val instanceof Date && !isNaN(val)) {
+    return Utilities.formatDate(val, tz, "yyyy-MM-dd");
+  }
+  const s = String(val || "").trim();
+  const matchIT = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (matchIT) {
+    return matchIT[3] + "-" + matchIT[2].padStart(2, "0") + "-" + matchIT[1].padStart(2, "0");
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return null;
+}
 
-    renderCalendar();
-    renderHours();
-    loadEvents();
-  </script>
-</body>
-</html>
+function formattaOra(val, tz) {
+  if (val instanceof Date && !isNaN(val)) {
+    return Utilities.formatDate(val, tz, "HH:mm");
+  }
+  const s = String(val || "").trim();
+  const match = s.match(/^(\d{1,2})[:.](\d{2})/);
+  if (match) {
+    return match[1].padStart(2, "0") + ":" + match[2];
+  }
+  return "";
+}
+
+function costruisciDataOra(dataVal, oraVal, tz) {
+  const iso = formattaDataISO(dataVal, tz);
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  const oraStr = formattaOra(oraVal, tz);
+  let hh = 9, mm = 0;
+  if (oraStr) {
+    [hh, mm] = oraStr.split(":").map(Number);
+  }
+  return new Date(y, m - 1, d, hh, mm, 0, 0);
+}
+
+// === MENU PERSONALIZZATO NEL FOGLIO GOOGLE ===
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("📅 Calendario Papà")
+    .addItem("🔄 Sincronizza ora", "sincronizzaDaMenu")
+    .addToUi();
+}
+
+function sincronizzaDaMenu() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.toast("Sincronizzazione con Google Calendar in corso...", "Calendario Papà", 5);
+  try {
+    sincronizzaGoogleCalendar();
+    ss.toast("Sincronizzazione completata! Eventi aggiornati.", "Calendario Papà", 5);
+  } catch (err) {
+    SpreadsheetApp.getUi().alert("Errore durante la sincronizzazione:\n" + err.message);
+  }
+}
